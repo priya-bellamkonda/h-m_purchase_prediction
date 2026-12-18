@@ -1,134 +1,69 @@
-# Predicting Clothing Purchase Behaviour Using Transaction and Product Data in Online Fashion Retail
+# Predicting Clothing Purchase Behaviour in Online Fashion Retail (XGBoost vs TabNet)
 
-This project builds machine learning models to predict whether a customer will purchase a specific fashion item using transactional, product, and customer data from the **H&M Personalized Fashion Recommendation Dataset** (Kaggle).  
-A balanced dataset of **4 million records** was created using:
+MSc Artificial Intelligence dissertation project, National College of Ireland.
 
-- 2 million real purchase transactions  
-- 2 million realistic synthetic non‑purchase samples (to avoid data leakage)
+This project predicts whether a customer will buy a specific fashion item, using transaction, product and customer data from the **H&M Personalized Fashion Recommendation Dataset** (Kaggle). It compares a fast tree-based model (**XGBoost**) with a deep learning model for tabular data (**TabNet**), and looks at accuracy, training cost, interpretability, fairness across customer groups and an assumption-based business value estimate.
 
-Two models were implemented and compared:
+**Live demo:** [Hugging Face Space](https://huggingface.co/spaces/AIINFASHION/hm-purchase-prediction)
+(The Space sleeps when not in use. If you see a "Restart" button, click it and wait about a minute.)
 
-- **XGBoost** — fast, tree‑based ensemble model  
-- **TabNet** — deep learning model for tabular data with attention-based feature selection  
+## Key Results
 
-The project evaluates accuracy, ROC‑AUC, interpretability, customer‑segment performance, and business value impact.
+| Metric | XGBoost | TabNet |
+|---|---|---|
+| Accuracy | 76.65% | **77.74%** |
+| Precision | 73.69% | **75.48%** |
+| Recall | **82.90%** | 82.17% |
+| F1-score | 0.7802 | **0.7869** |
+| ROC-AUC | 0.8455 | **0.8584** |
+| Training time | **51 seconds** | 11,095 seconds (about 3.1 hours, GPU) |
 
-A live demo is deployed on Hugging Face Spaces.
+- TabNet is about 1.09 percentage points more accurate, at about 218 times the training time.
+- XGBoost is the practical choice when fast, frequent retraining matters. TabNet is worth considering when offline batch training is acceptable and interpretability (attention masks) is useful.
 
----
+## Data and Method
 
-## Dataset
+- **Dataset:** H&M Personalized Fashion Recommendation (Kaggle), more than 31 million transactions, about 100,000 products and 1.3 million customers (Sept 2018 to Sept 2020).
+- **Balanced sample:** 4 million records, made of 2 million real purchases and 2 million realistic synthetic non-purchases. Non-purchases are random (customer, article) pairs that do not appear in the transaction log, with realistic price and sales channel values added to avoid data leakage.
+- **Preprocessing:** merged transactions, articles and customers; median/mode imputation; label encoding; 12 encoded input features.
+- **Split:** 80:20 stratified (3.2 million train, 800,000 test).
+- **TabNet settings:** batch size 1024, Adam optimizer, learning rate 0.02, 10 epochs with early stopping, trained on GPU.
+- **Environment:** Python 3.10, Google Colab Pro+ GPU, random seed 42.
 
-This project uses the **H&M Personalized Fashion Recommendation Dataset** from Kaggle:
+## Customer Segmentation and Fairness
 
-Dataset link:  
-https://www.kaggle.com/competitions/h-and-m-personalized-fashion-recommendations
+K-means (k = 5) on age, club membership and fashion-news frequency split the 800,000 test customers into five groups. TabNet beat XGBoost in every group, by **0.79 to 1.34 percentage points**, and XGBoost was not significantly better in any group. No sign of demographic bias was found.
 
-### Required files:
-Download and place these three CSV files in your working directory:
+## Business Value (Assumption-Based Estimate)
 
-- `transactions_train.csv`
-- `articles.csv`
-- `customers.csv`
+The report estimates the value of TabNet's 1.09 point improvement for a retailer at H&M's scale. This is an illustrative scenario, not a measured result. It assumes 1.3 million customers, 10 personalised recommendations per customer per month, an average purchase of EUR 50, a 15% conversion rate and a 40% profit margin (about EUR 3 profit per correct recommendation). Under these assumptions the estimate is about **EUR 5.1 million extra profit per year**. Real results would depend on how a retailer actually uses the predictions.
 
-These files are **not included in this repository** due to size and Kaggle licensing restrictions.
+## Limitations
 
----
-
-## Requirements
-
-Install all required Python packages:
-
-pandas
-numpy
-matplotlib
-seaborn
-scikit-learn
-xgboost
-pytorch-tabnet
-
-Code
-
-Or install them using pip:
-
-pip install pandas numpy matplotlib seaborn scikit-learn xgboost pytorch-tabnet
-
-Code
-
----
-
-## Models Used
-
-### **1. XGBoost**
-- Model: `XGBClassifier`
-- Training time: < 60 seconds (CPU)
-- Metrics:
-  - Accuracy: **76.65%**
-  - ROC‑AUC: **0.8455**
-
-### **2. TabNet**
-- Model: `TabNetClassifier`
-- Training: 10 epochs on GPU
-- Metrics:
-  - Accuracy: **77.74%**
-  - ROC‑AUC: **0.8584**
-
-TabNet also provides **attention masks** for interpretability.
-
----
-
-## Customer Segmentation
-
-K‑means clustering (k=5) was applied using:
-
-- Age  
-- Club membership  
-- Fashion‑news frequency  
-
-Both models were evaluated across segments to check for bias.  
-TabNet showed consistent performance across all groups.
-
----
-
-## Business Value Impact
-
-A business ROI model estimated that TabNet’s improvement over XGBoost could generate:
-
-**€5.1 million additional annual profit**  
-for a retailer of H&M’s scale.
-
----
-
-## Demo
-
-A live interactive demo is available on Hugging Face Spaces:
-
-https://huggingface.co/spaces/AIINFASHION/hm-purchase-prediction
-
----
+- No time information (purchase sequences, seasonality, recency) is used.
+- No user-level embeddings or collaborative filtering signals.
+- TabNet tuning was conservative (10 epochs) to limit compute cost.
+- No temporal hold-out test (testing on a future time period).
+- The business value figures depend on industry-standard assumptions.
 
 ## How to Run
 
-1. Download the dataset from Kaggle  
-2. Place the three CSV files in your working directory  
-3. Open the notebook:  
-   `hm_purchase_prediction.ipynb`
-4. Run all cells to reproduce preprocessing, training, evaluation, and visualizations  
+1. Download the dataset from Kaggle: https://www.kaggle.com/competitions/h-and-m-personalized-fashion-recommendations
+2. Place `transactions_train.csv`, `articles.csv` and `customers.csv` in your working directory. They are not included here because of their size and Kaggle's licence.
+3. Install the packages:
+   ```bash
+   pip install pandas numpy matplotlib seaborn scikit-learn xgboost pytorch-tabnet
+   ```
+4. Open `hm_purchase_prediction.ipynb` (Google Colab with a GPU is recommended for TabNet) and run all cells.
 
----
+## Repository Contents
 
-## Documentation
-
-This repository includes:
-
-- **Project Report (PDF)**
-- **Configuration Manual (PDF)**
-- **Source Code Notebook**
-
----
+- `hm_purchase_prediction.ipynb`: preprocessing, training, evaluation and charts
+- Project report (PDF): full methodology and results
+- Configuration manual (PDF): how to set up and reproduce the work
+- `LICENSE`: MIT
 
 ## Author
 
-**Priyanka Bellamkonda**  
-MSc Artificial Intelligence  
-National College of Ireland 
+**Priyanka Bellamkonda**, MSc Artificial Intelligence, National College of Ireland
+GitHub: [priya-bellamkonda](https://github.com/priya-bellamkonda) · LinkedIn: [priyanka-bellamkonda](https://www.linkedin.com/in/priyanka-bellamkonda-014675246/)
